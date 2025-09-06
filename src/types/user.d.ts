@@ -6,6 +6,11 @@ interface IUser {
   email: string;
   password: string;
   created_at: string;
+  job_id: number;
+  jobs?: {
+    id: number;
+    name: string;
+  } | null;
 }
 
 export type { IUser };

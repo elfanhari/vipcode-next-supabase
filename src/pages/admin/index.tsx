@@ -4,16 +4,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import supabase from "@/lib/db";
 import { IUser } from "@/types/user";
 // import { DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { Ellipsis } from "lucide-react";
+import { ArrowLeftIcon, Ellipsis, HomeIcon } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
 const AdminPage = () => {
+  const router = useRouter();
   const [users, setUsers] = useState<IUser[]>([]);
 
   useEffect(() => {
     const fetchUsers = async () => {
-      const { data, error } = await supabase.from('users').select('*');
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .order('age', { ascending: false });
+      ;
       if (error) console.log('Error fetching users:', error);
       else setUsers(data);
     };
@@ -65,6 +71,10 @@ const AdminPage = () => {
           </TableBody>
         </Table>
       </div>
+      <Button onClick={() => router.push('/')} className="px-4 py-2 mt-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+        <HomeIcon className="mr-1" />
+        Goes to Home
+      </Button>
     </div >
   )
 };
