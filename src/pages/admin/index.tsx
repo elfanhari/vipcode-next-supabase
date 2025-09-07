@@ -19,6 +19,10 @@ const AdminPage = () => {
   const router = useRouter();
   const [users, setUsers] = useState<IUser[]>([]);
   const [createDialog, setCreateDialog] = useState(false);
+  const [SelectedUser, setSelectedUser] = useState<{
+    user: IUser;
+    action: 'edit' | 'delete';
+  } | null>(null);
   const [jobs, setJobs] = useState<any[]>([]);
 
   useEffect(() => {
@@ -65,7 +69,6 @@ const AdminPage = () => {
     catch (error) { }
   };
 
-
   useEffect(() => {
     const fetchJobs = async () => {
       const { data, error } = await supabase
@@ -79,6 +82,25 @@ const AdminPage = () => {
     fetchJobs();
   }, []);
 
+  const handleDeleteUser = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .delete()
+        .eq('id', SelectedUser?.user.id);
+
+      if (error) {
+        console.log('Error delete user:', error);
+      } else {
+        setUsers((prev) =>
+          prev.filter((menu) => menu.id !== SelectedUser?.user.id)
+        );
+        toast.success(`User ${SelectedUser?.user.name} deleted successfully!`);
+        setSelectedUser(null);
+      }
+    }
+    catch (error) { }
+  };
 
   return (
     <div className="container mx-auto py-8">
@@ -170,7 +192,9 @@ const AdminPage = () => {
                       <DropdownMenuLabel>Action</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive"
+                        onClick={() => setSelectedUser({ user, action: 'delete' })}
+                      >Delete</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -183,6 +207,30 @@ const AdminPage = () => {
         <HomeIcon className="mr-1" />
         Goes to Home
       </Button>
+
+      {/* Delete User */}
+      <Dialog open={SelectedUser !== null && SelectedUser.action === 'delete'} onOpenChange={(open) => {
+        if (!open) setSelectedUser(null);
+      }}>
+        {/* <DialogTrigger asChild>
+          <Button className="font-bold">Delete User</Button>
+        </DialogTrigger> */}
+        <DialogContent className="sm:max-w-md bg-neutral-50">
+          <DialogHeader className="mb-4">
+            <DialogTitle className="text-2xl font-bold">Create</DialogTitle>
+            <DialogDescription>
+              Are you sure want to delete this user:  <b>{SelectedUser?.user.name}</b> ?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="justify-between pt-2">
+            <DialogClose asChild>
+              <Button variant="outline" className="mr-1 text-neutral-50">Cancel</Button>
+            </DialogClose>
+            <Button onClick={() => handleDeleteUser()} className="bg-red-500 text-white hover:bg-red-600">Yes, delete!</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div >
   )
 };
