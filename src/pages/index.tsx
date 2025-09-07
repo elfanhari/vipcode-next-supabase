@@ -18,6 +18,7 @@ const Home = () => {
       const { data, error } = await supabase
         .from('users')
         .select(`*, jobs(id, name)`)
+        .order('id', { ascending: true })
         ;
       if (error) console.log('Error fetching users:', error);
       else setUsers(data);
@@ -38,7 +39,7 @@ const Home = () => {
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {users.map((user: IUser) => (
           <Card key={user.id} className="p-4">
             <CardContent className="mx-auto text-center mt-2">
