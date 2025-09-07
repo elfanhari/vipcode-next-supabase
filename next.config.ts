@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: true,
   images: {
-    domains: ['png.pngtree.com'], // replace with your actual Supabase bucket URL
+    domains: ['png.pngtree.com', 'i.pravatar.cc'], // replace with your actual Supabase bucket URL
   },
 };
 

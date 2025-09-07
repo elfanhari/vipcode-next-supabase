@@ -1,23 +1,31 @@
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import supabase from "@/lib/db";
 import { IUser } from "@/types/user";
+import { DialogClose } from "@radix-ui/react-dialog";
 // import { DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
 import { ArrowLeftIcon, Ellipsis, HomeIcon } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const AdminPage = () => {
   const router = useRouter();
   const [users, setUsers] = useState<IUser[]>([]);
+  const [createDialog, setCreateDialog] = useState(false);
+  const [jobs, setJobs] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchUsers = async () => {
       const { data, error } = await supabase
         .from('users')
-        .select('*')
+        .select('*, jobs(id, name)')
         .order('age', { ascending: false });
       ;
       if (error) console.log('Error fetching users:', error);
@@ -27,11 +35,109 @@ const AdminPage = () => {
     fetchUsers();
   }, [supabase]);
 
+  const handleAddUser = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        // .insert(Object.fromEntries(formData)) // all
+        .insert({
+          name: formData.get('name'),
+          email: formData.get('email'),
+          age: Math.floor(Math.random() * 50) + 15,
+          avatar: `https://i.pravatar.cc/150?u=${formData.get('email')}`,
+          job_id: formData.get('job_id'),
+        })
+        .select('*, jobs(id, name)');
+
+      if (error) {
+        console.log('Error adding user:', error);
+      } else {
+        if (data) {
+          setUsers((prevUsers) => [...prevUsers, ...data]);
+        }
+        toast.success('User added successfully!');
+        setCreateDialog(false);
+      }
+    }
+    catch (error) { }
+  };
+
+
+  useEffect(() => {
+    const fetchJobs = async () => {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('*');
+      ;
+      if (error) console.log('Error fetching jobs:', error);
+      else setJobs(data || []);
+    };
+
+    fetchJobs();
+  }, []);
+
+
   return (
     <div className="container mx-auto py-8">
       <div className="mb-4 w-full flex justify-between">
         <div className="text-3xl font-bold mb-2">Data User</div>
-        <Button className="font-bold">Add User</Button>
+        <Dialog open={createDialog} onOpenChange={setCreateDialog}>
+          <DialogTrigger asChild>
+            <Button className="font-bold">Add User</Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md bg-neutral-50">
+            <form action="" onSubmit={handleAddUser} className="space-y-4">
+              <DialogHeader className="mb-4">
+                <DialogTitle className="text-2xl font-bold">Create</DialogTitle>
+                <DialogDescription>
+                  Add a new user to the database.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid w-full gap-4">
+
+                <div className="grid w-full gap-1 5">
+                  <Label htmlFor="name">Name</Label>
+                  <Input id="name" name="name" placeholder="Input Name" required />
+                </div>
+
+                <div className="grid w-full gap-1 5">
+                  <Label htmlFor="email">Email</Label>
+                  <Input type="email" id="email" name="email" placeholder="Input Email" required />
+                </div>
+
+                <div className="grid w-full gap-1 5">
+                  <Label htmlFor="job_id">Job</Label>
+                  <Select name="job_id" required>
+                    <SelectTrigger className="w-full" id="job_id" >
+                      <SelectValue placeholder="Select a job" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel>Jobs</SelectLabel>
+                        {jobs.map((job) => (
+                          <SelectItem value={job.id.toString()}>
+                            {job.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+              </div>
+              <DialogFooter className="justify-between pt-2">
+                <DialogClose asChild>
+                  <Button variant="outline" className="mr-1 text-neutral-50">Cancel</Button>
+                </DialogClose>
+                <Button type="submit" className="bg-blue-500 text-white hover:bg-blue-600">Save</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+        {/* <Button className="font-bold">Add User</Button> */}
       </div>
       <div className="">
         <Table>
@@ -41,6 +147,7 @@ const AdminPage = () => {
               <TableHead className="text-neutral-600 font-bold">Name</TableHead>
               <TableHead className="text-neutral-600 font-bold">Email</TableHead>
               <TableHead className="text-neutral-600 font-bold">Age</TableHead>
+              <TableHead className="text-neutral-600 font-bold">Job</TableHead>
               <TableHead className="text-neutral-600 font-bold">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -53,6 +160,7 @@ const AdminPage = () => {
                 <TableCell>{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{user.age}</TableCell>
+                <TableCell>{user.jobs?.name}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger>
